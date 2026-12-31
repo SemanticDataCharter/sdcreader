@@ -200,3 +200,48 @@ def test_the_mcp_tools_reach_the_parts():
     assert start["path_ct_ids"] == [ATTESTER_PARTICIPATION] and start["elements"] == {"xdtemporal-datetime": "2026-10-01T09:00:00+01:00"}
     before = srv._handle_read_record({"record": str(LAB_RECORD), "directory": str(LAB)})
     assert before["total"] == 22 and "parts" not in before and "roles" not in before["values"][0]
+
+
+def _typed(tmp_path, **slots):
+    """The Laboratory Report with some of the DM's elements typed by a component."""
+    import shutil
+    d = tmp_path / "typed"
+    shutil.copytree(LAB, d)
+    xsd = next(d.glob("dm-*.xsd"))
+    text = xsd.read_text(encoding="utf-8")
+    for name, ct_id in slots.items():
+        base = "Attestation" if name == "attestation" else "Party"
+        old = f'name="{name}" type="sdc4:{base}Type"'
+        assert text.count(old) == 1, name
+        text = text.replace(old, f'name="{name}" type="sdc4:mc-{ct_id}"')
+    xsd.write_text(text, encoding="utf-8")
+    return read_model(load_package(d))
+
+
+def _rows(leaves):
+    return [(tuple(c.ct_id for c in l.path), l.component.ct_id, l.roles, l.role) for l in leaves]
+
+
+def test_a_part_the_dm_types_by_its_component_is_listed_under_its_element(lab, tmp_path):
+    m = _typed(tmp_path, subject=PATIENT, provider=AUTHOR, attestation=LEGAL_AUTHENTICATION)
+    assert m.slot_component(m.ct_id, "subject").ct_id == PATIENT and not m.unplaced_parties
+    element = {PATIENT: "subject", AUTHOR: "provider", LEGAL_AUTHENTICATION: "attestation"}
+    expected = [(p, c, (element.get(p[0], roles[0]),) + roles[1:], role) if p else (p, c, roles, role)
+                for p, c, roles, role in _rows(lab.part_leaves())]
+    assert sorted(_rows(m.part_leaves())) == sorted(expected)          # the same fields, now said to be the subject's
+    assert [l.position for l in m.part_leaves()] == list(range(len(expected)))
+
+
+def test_a_party_that_is_subject_and_provider_is_listed_for_each(lab, tmp_path):
+    m = _typed(tmp_path, subject=PATIENT, provider=PATIENT)
+    count = lambda role: sum(l.roles[:1] == (role,) for l in m.part_leaves())   # noqa: E731
+    assert count("subject") == count("provider") == sum(l.path[:1] == [lab.components[PATIENT]] for l in lab.part_leaves())
+    assert [c.ct_id for c in m.unplaced_parties] == [AUTHOR]
+
+
+@pytest.mark.parametrize("record", [LAB_RECORD, LAB_EV])
+def test_a_record_reads_the_same_in_both_forms(lab, tmp_path, record):
+    m = _typed(tmp_path, subject=PATIENT, provider=AUTHOR, attestation=LEGAL_AUTHENTICATION)
+    rows = lambda model: [([c.ct_id for c in v.path], v.component.ct_id, v.roles, v.role, v.elements)   # noqa: E731
+                          for v in read_record(record, model, reference_model=True).values]
+    assert rows(m) == rows(lab)
