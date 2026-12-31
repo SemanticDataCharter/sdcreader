@@ -3,7 +3,7 @@
 Versions carry the leading 4 of the SDC4 reference model: an addition to what the reader exposes is a minor version, a
 fix a patch, and the major changes only when the reference model does.
 
-## Unreleased
+## 4.5.1 (2026-12-31)
 
 - **`Model.part_leaves()` lists a subject, provider or attestation the schema types by its component.** It listed a Party
   only where the schema did not say which element it fills, so in a model that does say, the Party's fields were missing.
