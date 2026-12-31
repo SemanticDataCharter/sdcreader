@@ -143,7 +143,7 @@ class Model:
 
     def slot_component(self, owner: str, slot: str) -> Component | None:
         """The component the schema types a reference-model element by, or None where it leaves the reference model's
-        own type (SDCStudio declares a DM's subject, provider and attestation as `sdc4:PartyType` and
+        own type (a model may declare its subject, provider and attestation as `sdc4:PartyType` and
         `sdc4:AttestationType`; the record's label then says which component it is)."""
         return self.components.get(self.slots.get(owner, {}).get(slot, ""))
 
@@ -163,7 +163,8 @@ class Model:
     def part_leaves(self) -> list[Leaf]:
         """The leaves of the reference-model parts beyond the data cluster (4.5.0), in schema order: each Party's,
         Participation's, Attestation's and Audit's elements and its details or location cluster, and the DM's workflow,
-        protocol and acs where the schema types them. A part's path starts at its own component; `roles` names the
+        protocol and acs where the schema types them. A subject, provider or attestation the schema types by its
+        component is listed once for each such element, with that element's name as its first role (4.5.1). A part's path starts at its own component; `roles` names the
         reference-model element each step stands in. Parties the schema places nowhere (`unplaced_parties`) are listed
         at the top, since a record's subject or provider can be any of them; a Party placed in a Participation or an
         Attestation is listed inside it. Elements of the reference model's own simple types (a Participation's start,
@@ -195,12 +196,21 @@ class Model:
                 comp = comp or rm_component(name, kind)
                 out.append(Leaf(component=comp, path=path, position=len(out), roles=roles, role=name))
 
+        dm = self.slots.get(self.ct_id, {})
+
+        def dm_parts(*names: str):
+            for name in names:
+                comp = self.components.get(dm.get(name, ""))
+                if comp is not None:
+                    part(comp, [comp], (name,))
+
+        dm_parts("subject", "provider")
         for c in self.unplaced_parties:
             part(c, [c], ("",))
         for c in self.components.values():
             if c.sdc_type in ("Participation", "Audit", "Attestation") and c.ct_id not in self.placed:
                 part(c, [c], ("",))
-        dm = self.slots.get(self.ct_id, {})
+        dm_parts("attestation")
         for name in ("protocol", "workflow", "acs"):
             comp = self.components.get(dm.get(name, ""))
             if comp is None:

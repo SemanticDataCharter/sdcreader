@@ -102,7 +102,8 @@ data cluster: the `subject` and `provider` Parties, the Participations (`perform
   value stand in: a Patient's given name is `path` Patient / Patient details / Human Name with `roles`
   `("subject", "party-details", "")`; a Participation's start has `role` `"start"`. `Record.parts` lists these values.
 - `Model.slots` holds what the schema declares for the DM and for each Party, Participation, Attestation and Audit;
-  `Model.part_leaves()` lists the parts' leaves, and `Model.unplaced_parties` the Parties a subject or provider can be.
+  `Model.part_leaves()` lists the parts' leaves, and `Model.unplaced_parties` the Parties a subject or provider can be
+  where the schema does not say which.
 
 ## MCP server
 

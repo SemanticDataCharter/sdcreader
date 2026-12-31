@@ -3,6 +3,13 @@
 Versions carry the leading 4 of the SDC4 reference model: an addition to what the reader exposes is a minor version, a
 fix a patch, and the major changes only when the reference model does.
 
+## 4.5.1 (2026-12-31)
+
+- **`Model.part_leaves()` lists a subject, provider or attestation the schema types by its component.** It listed a Party
+  only where the schema did not say which element it fills, so in a model that does say, the Party's fields were missing.
+  Such a part's first role is its element (`"subject"`), and a Party that is both subject and provider is listed for each.
+  Reading a record was already right for both forms, and models that leave the general type list exactly as before.
+
 ## 4.5.0 (2026-11-20)
 
 The reference-model parts beyond the data cluster. 4.4 read only the DM's data cluster, so a record's subject, its
