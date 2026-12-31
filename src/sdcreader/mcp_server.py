@@ -279,7 +279,7 @@ def _reference_model(model) -> dict:
         "unplaced_parties": [{"ct_id": c.ct_id, "label": c.label} for c in model.unplaced_parties],
         "part_leaves": len(model.part_leaves()),
         "hint": ("An element typed by a component is named in a mapping rule by its ct_id; one left as the reference "
-                 "model's own type (subject and provider as sdc4:PartyType) is the component the record's label names, "
+                 "model's own type (such as a subject declared as sdc4:PartyType) is the component the record's label names, "
                  "one of unplaced_parties. Read a record with reference_model to reach these parts."),
     }
 
